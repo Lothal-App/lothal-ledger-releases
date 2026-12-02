@@ -64,7 +64,7 @@ $ lothal-ledger-tui  # then d
 
 STORAGE measures everything the ledger keeps on this machine, each repository's `.git/lothal` included, against the cap ([Storage](storage.md)). When the store reaches its capture allowance, 95 % of the cap, recording stops: the header says `○ not recording: budget`, the `recording` row turns to `○ no`, and STORAGE says, in the words `lothal-ledger status` uses, that nothing new is recorded or attributed until there is room, since when, and what frees room. Recording also stops when free space on the disk falls below `storage.reserve`; STORAGE then says so in that stop's words: `not recording: budget: free space on the store's filesystem is below storage.reserve, so nothing new is recorded or attributed until there is room (free disk space or lower storage.reserve; lothal-ledger doctor)`. Recording resumes by itself once there is room again. A line committed while recording is stopped is not folded: Why says `Not recorded: recording was stopped (not recording: budget); this commit was not folded.`, and Blame does not promise a fold that will not come.
 
-The doctor and agent boxes report different things. `Every check passes.` means the setup checks passed; the agents box can still count warnings, for example for an installed agent whose version could not be determined; an agent that is not installed carries none. Press `a` to expand the agent details and read the warnings; the warning count alone does not mean capture is broken. The doctor box also shows the round trip, as `lothal-ledger doctor` prints it (`Round trip: ok; … records (… bytes) checked in … streams`), with each record whose source changed or went missing; then it does not say `Every check passes.`
+The doctor and agent boxes report different things. `Every check passes.` means the setup checks passed; the agents box can still count warnings, for example for an installed agent whose version could not be determined; an agent that is not installed carries none. Press `a` to expand the agent details and read the warnings; the warning count alone does not mean capture is broken. The doctor box runs a plain `lothal-ledger doctor`, which reads no agent file, so its round trip line is `Round trip: not run (doctor --verify checks the stored records against their sources)`, and that line never keeps the box from saying `Every check passes.` To compare the stored records with the agents' files, run `lothal-ledger doctor --verify` in a terminal ([The round trip](troubleshooting.md#the-round-trip)).
 
 After `lothal-ledger delete-session` of a session the team store holds, the SYNC box lists it, on the first screen and after `d` alike, as `deleted … · team delete: pending (Phase 7)`: the team copy stays until Phase 7.
 
@@ -199,7 +199,7 @@ A turn shows its prompt when this machine kept it. Otherwise the line in its pla
 
 ## Trace: the turn that wrote a line
 
-`t` on a line in Blame, or in a line's Why, opens the **trace** of the turn that wrote it, as `lothal-ledger why <path>:<line> --trace` prints it ([CLI](cli.md)): the session, then the turn's prompt, the model's thinking, its answers and narration, and each tool call with its input, its output, what it read and the lines it wrote. A field this machine did not keep says why, in the words of the table above; a field read from the team platform can also say the lines [Privacy](privacy.md#what-you-see-instead-of-the-text) lists. A trace read from the team platform opens with `From the team platform: this machine's store has no record of this session.` `j` and `k` scroll, `esc` goes back to the why.
+`t` on a line in Blame, or in a line's Why, opens the **trace** of the turn that wrote it, as `lothal-ledger why <path>:<line> --trace` prints it ([CLI](cli.md)): the session, then the turn's prompt, the model's thinking, its answers and narration, and each tool call with its input, its output, what it read and the lines it wrote. A call that edited, deleted or moved a file and holds no committed line says why, as the CLI does: ``wrote: not committed yet (see `lothal-ledger why`)`` before the commit, `wrote: no surviving attributed lines (a later write replaced them, or none was attributed)` after it. Text keeps every space as stored, so code reads with its indentation; a row longer than the screen wraps at its edge. A field this machine did not keep says why, in the words of the table above; a field read from the team platform can also say the lines [Privacy](privacy.md#what-you-see-instead-of-the-text) lists. A trace read from the team platform opens with `From the team platform: this machine's store has no record of this session.` `j` and `k` scroll; `esc` (or `h`, `←`, `t`) goes back to where you opened the trace: the Blame line (`esc back to blame`), or the Why (`esc back to why`).
 
 `v` switches to the **exchanges** view and back (`--view exchanges`): the prompts, the answers, the edits, the failed calls, the questions, the recorded decisions and the subagents stay, and every other run of calls and thinking folds into one `…` line that counts them by tool and names the command that prints the whole turn. The view stays for the next trace you open.
 
@@ -220,7 +220,7 @@ $ lothal-ledger-tui retry.py:1  # then t
 …
      output: File created successfully at: ~/src/your-project/retry.py
 …
- j/k scroll  v exchanges  esc back to why  r refresh  / search  ? help  q quit
+ j/k scroll  v exchanges  esc back to blame  r refresh  / search  ? help  q quit
 ```
 
 When the repository syncs and you are signed in, the trace also shows `Session trace on the web:` and the session's trace in the web app (the link `lothal-ledger status --summary --json` gives as `web.trace`); `y` copies it.
@@ -263,6 +263,8 @@ $ lothal-ledger-tui --tab sessions
  j/k move  ⏎ card  f filter  a agent  s state  x clear  r refresh  / search  ? help  q quit
 ```
 
+The Sessions and Search lists read the CLI one page at a time (100 sessions, 100 matches). Moving down on the last row reads the next page (`--cursor`), and while more follow the count says so: `100 of 100+ sessions`, `100+ matches`. Filters narrow the sessions read so far, and the line under the list says so; on an empty result `j` reads older sessions, and opening a session that is not loaded reads pages until it turns up. The last page ends with `End of the list`; a page that fails to load says why, and the next move tries again.
+
 **Search** (`5` or `/` anywhere) searches the prompts and responses kept on this machine and, signed in, the team platform's. **Backfill** (`6`) previews what `lothal-ledger sync --backfill-local` would upload ([Sign in and sync](login-and-sync.md#upload-what-you-recorded-before-signing-in)); `c` includes the content, `u` uploads after asking you to confirm.
 
 `?` lists every key; `r` reads everything again; `q` quits and gives the terminal back as it was.
@@ -272,6 +274,7 @@ $ lothal-ledger-tui --tab sessions
 - **lothal-ledger is not installed or not on PATH**: the terminal UI found no `lothal-ledger` to run. Install it ([Install](install.md)), or start it with `--cli <path>`.
 - **`is too old for this UI`**: the `lothal-ledger` it found is older than the terminal UI needs; the screen names the version it needs. Run `lothal-ledger-update`, which keeps the two at one version, then press `r`.
 - **`No answer within 15 s`**: a `lothal-ledger` call took too long and was stopped so the screen stays responsive. A large store can be slow: start it with `--timeout <seconds>`.
+- **`Doctor did not run: lothal-ledger did not answer within 15 s`** in the doctor box: `lothal-ledger doctor --json` took longer than the terminal UI's limit on one call. The box names the option and the limit in force; start it with `lothal-ledger-tui --timeout <secs>` above that limit, then press `d`.
 - **`not a git repository`**: Blame and Why read a repository's files. Start it inside one, or pass `-C <directory>`.
 - **No colours, or the wrong ones**: `--color never` (or `NO_COLOR=1`), `256` or `truecolor`; every state keeps its glyph and bar without colour.
 

@@ -13,7 +13,7 @@ In a repository you enabled ([Enable and modes](enable-and-modes.md)), for every
 - **The context**: which files, searches, command outputs and instructions the model had been given before each call.
 - **Which lines each call wrote**, and the commits those lines went into.
 - **The decisions** you and the agent recorded.
-- **The agent's own records**: each record of its transcript or database the ledger read, kept once, with what was left out of it (opaque thinking, excluded or too large content) declared beside it. `doctor` checks them against the agent's files ([Troubleshooting](troubleshooting.md#the-round-trip)).
+- **The agent's own records**: each record of its transcript or database the ledger read, kept once, with what was left out of it (opaque thinking, excluded or too large content) declared beside it. `lothal-ledger doctor --verify` checks them against the agent's files ([Troubleshooting](troubleshooting.md#the-round-trip)).
 
 Ignore rules keep content out ([Keep content out](enable-and-modes.md#keep-content-out)): `.lothal-ledger/ignore` in the repository, `.git/lothal/ignore` for every checkout of it, and `ignore` in your user config directory for every repository. An item a rule excludes keeps its hash, its byte count and which rule excluded it, never its text; the rule stays on this machine. A rule that excludes the repository whole (`**`) covers every item, including prompts, thinking and decisions. A line in a repository's file never lifts what your own `ignore` file excludes. An item over the configured item cap (8 MiB by default) is not kept, only its hash and size: `Not kept: too large to keep.`
 

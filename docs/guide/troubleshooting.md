@@ -16,16 +16,33 @@ lothal-ledger doctor
 
 ## The round trip
 
-`doctor` also reads back the agents' own records the ledger keeps and compares each with the agent's file or database, at the place it came from. It checks the most recent 256 records (at most 16 MiB); `lothal-ledger doctor --all` checks every one, and `lothal-ledger doctor --session <session>` lists each record of one session. Its `Round trip:` line is followed by one line per agent file, counting its records:
+A plain `doctor` is about setup: it reads none of the agents' own records the ledger keeps, and prints `Round trip: not run (doctor --verify checks the stored records against their sources)`. `lothal-ledger doctor --verify` reads them back and compares each with the agent's file or database, at the place it came from. It checks the most recent 256 records (at most 16 MiB); `lothal-ledger doctor --all` checks every one, and `lothal-ledger doctor --session <session>` lists each record of one session (both imply `--verify`). Its `Round trip:` line is followed by one line per agent file, counting its records:
 
 - `identical`: the record is the agent's, byte for byte.
 - `identical apart from declared omissions`: the same, except where the ledger declared it left something out (opaque thinking, content an ignore rule excluded, an item over the item cap). With `--session`, each omission is listed with its place and, for an excluded one, its rule. Nothing to do.
 - `source changed` or `missing`: the agent rewrote or deleted its own file after the ledger read it. The ledger keeps what it read, and the check stays `ok`. Nothing to do.
+- `records of an earlier generation not yet re-read`: the agent rewrote its file (omp does on a resume) and the ledger is still reading the new one. Each such record reads `identical` or `source changed` once the file is read to its end. Nothing to do.
+- `stored bytes corrupt`: this machine's copy no longer hashes to the bytes the ledger stored (a disk fault or a hand edit), not the agent's source. The check is `error`.
 
-Two things are not right and worth a report ([Feedback](feedback.md)), with `doctor`'s output:
+Without `--verify`, `doctor` detects neither damaged stored bytes nor a new field an agent's update added: run `lothal-ledger doctor --verify` for a bug report about what was recorded.
+
+Two things are not right and worth a report ([Feedback](feedback.md)), with `doctor --verify`'s output:
 
 - `a new high-entropy field` in a round trip warning: an agent's update added a field no reader of the ledger classifies yet. The ledger keeps only its presence and size.
 - `transcript records neither stored nor skipped with a reason` under `transcripts`: the ledger read records it neither kept nor left out for a named reason, a gap it should not have.
+
+## Coverage
+
+`doctor --verify` also checks the other direction: what the agents' transcripts hold that the ledger did not record. A plain `doctor` prints `Coverage: not run (…)`. The check covers the sessions the store saw and the transcripts on disk of Claude Code, Codex, omp, pi, Droid and Copilot CLI (its `checks …` line says so); another agent's transcript that no hook, `import` or `backfill` named is not checked, and its `not swept` line names those agents. It reads the most recent 200,000 indexed records, frames at most 64 MiB of the agents' files and lists at most 50,000 files per agent within 30 seconds; `doctor --all` reads everything. Its lines:
+
+- `holes`: lines of an agent's file before the point the ledger read to that it never recorded, by reason. `skipped:structural`, `skipped:opted_out`, `skipped:capture_off`, `skipped:copied_history`: left out on purpose (a line the reader skips by rule, an incognito session or a repository that was off, a fork's copied history). `blank`, `oversized`, `parse_error`: lines that are no record the reader can keep. `not_yet_read`: a record the ledger reads on a later pass. `before_enable`: written before you enabled the repository. `skipped:admission_denied`: no capture decision admitted it when read. Nothing to do for any of them, except that `before_enable` and `admission_denied` lines can be recorded with the `backfill` line it prints.
+- `without a copy`: records the ledger indexed but holds no copy of. `content:none`: the repository's content mode is `none`, or the content was withheld when it was captured; `retention`: its content expired; `stored_elsewhere`: another copy holds the same bytes; `budget_stop`: recording was stopped; `deleted`. A backfill does not add these.
+- `never picked up`: sessions the store saw that no transcript reader reads. `placeholder`: only another session named it; `no_transcript_reader`: an agent the ledger reads through hooks alone.
+- `never seen`: transcripts on disk, inside an enabled repository, that the ledger never read and whose session it does not hold. It reads only the start of each file, to find the directory the session worked in, and prints its path, size and time, never what it holds. `excluded`: an ignore rule covers it; `incognito`; `capture_off`: capture was off when its hook ran; `before_enable`: last written before you enabled the repository; `before_store`: last written before this store was created, when an older store was set aside; `read_elsewhere`: a copy of a session the ledger reads from another file; `parent_read`: a subagent whose parent session the ledger holds. Files outside an enabled repository are counted, not listed. `a backfill records a transcript never seen: …` is the command that records one; it is printed for `before_enable`, `before_store`, `parent_read` and unexplained files.
+- `not framed`: parts of a file it did not read. `source_changed` or `source_missing`: the agent rewrote or deleted its file. `not_framed`: past the bound; run `doctor --all`.
+- `a backfill records N of them: lothal-ledger backfill <path> --agent <slug>`: the command that records those holes. It is printed only where it would work.
+
+A count under `unexplained` is a miss nothing the ledger holds explains: the check is a `warning`. Run the backfill it prints, and report what is left ([Feedback](feedback.md)) with `doctor --verify --json`'s `checks.coverage`, which holds counts, offsets, record types and stream names, never what an agent wrote.
 
 ## Common problems
 
@@ -42,6 +59,12 @@ Two things are not right and worth a report ([Feedback](feedback.md)), with `doc
 **After an upgrade, a ledger tool answers `MCP server retired after an upgrade`.** The agent session still runs the tool server of the release before. Reconnect the server (in omp, `/mcp reload`) or restart the session ([Install](install.md#upgrade)).
 
 **After an upgrade or a downgrade, `status` and `doctor` say `Set-aside store: the store of another build`.** The store was in another build's schema: the first command or agent hook set it aside, unchanged, and started a fresh store, which records from then on ([A store of another build](storage.md#a-store-of-another-build)). Nothing reads it, so what only that store held has no record here. Deleting the `set-aside/` directory is safe.
+
+**`doctor` says `withheld <n> records in <file>: first_hook_fence`.** The agent wrote those records before its session's first hook saw the file, and capture starts at that hook: a resumed session's earlier part, a subagent whose start hook arrived after its first records. Nothing is wrong and the check stays `ok`. To record them, run the `record them:` command the line ends with (`lothal-ledger backfill <file> --agent <slug>`).
+
+**`doctor` warns `<n> transcript records skipped without capture policy in <stream>`.** The ledger read records it could not admit and cannot say why. When a `record them:` command follows the line, run it to record them; either way, report it ([Feedback](feedback.md)) with `doctor --json`'s `checks.transcripts`.
+
+**`doctor --verify` names an omp session the ledger never saw.** Run the `backfill` remedy it prints for that file: `lothal-ledger backfill <path> --agent omp`. Review its preview and confirm to record the missed history. The flusher searches live sessions' children on its own schedule, including nested task children; it does not require another hook. A parent's end does not immediately stop that search: it stays live for ten minutes after its last hook or file growth. Once that window has passed, a child still being written under that parent needs the explicit backfill too. Upgrading does not automatically record historical sessions that are no longer live.
 
 **`status` says `content none`, or content reads `Not recorded: an ignore rule excludes it.`** An ignore rule excludes it ([Keep content out](enable-and-modes.md#keep-content-out)): `status` lists the ignore files in force and how many rules each holds. A repository excluded whole has a `**` line in `.lothal-ledger/ignore`, in `.git/lothal/ignore` or in `~/.config/lothal-ledger/ignore`. Delete that line to record content from then on; what was recorded while it was there keeps no content.
 
@@ -63,6 +86,10 @@ lothal-ledger: sign in first (`lothal-ledger login`): the backfill queues captur
 ```
 
 **The store is full: `not recording: budget`.** The store reached its capture allowance (the cap less its maintenance reserve), so recording stopped whole: nothing new is recorded or attributed until there is room. Raise `storage.cap`, delete sessions you do not need with `lothal-ledger delete-session`, shorten retention, or free disk space when the disk is short; recording resumes on its own once 1 % of the cap is free. See [Storage](storage.md#when-the-store-is-full).
+
+**A dossier card is missing after a read.** Hooks skip optional context rather than hold up the agent. In `~/.local/state/lothal-ledger/logs/hook.log`, `self_deadline` means the watchdog ended the hook; `inject_deadline` means the hook skipped its card because too little injection time remained or its injection deadline passed. Both are local, best-effort diagnostic lines, with no card content or store access and nothing on the agent's output. A missing card alone does not mean recording failed.
+
+`doctor --json` includes `hook_diagnostics.retained_log_counts.inject_deadline`: the number of those skipped-card diagnostics retained in the log, not a lifetime total.
 
 **Anything else.** Run `lothal-ledger doctor` and report what it says ([Feedback](feedback.md)). The hooks' own diagnostics are in `~/.local/state/lothal-ledger/logs/hook.log`; they never contain prompt or response text.
 
