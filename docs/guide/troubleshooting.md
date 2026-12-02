@@ -8,7 +8,7 @@ lothal-ledger doctor
 
 `doctor` checks this machine and the repository you run it in, and changes nothing. Its first line is the overall state:
 
-- `Doctor: ok`: nothing needs you.
+- `Doctor: ok`: nothing needs you. A `tip:` line under it is something worth knowing that needs nothing either.
 - `Doctor: warning`: something records less than it could (an agent's version unverified, a git hook slot held by another hook, the store nearly full or recording stopped at its cap); each such check is listed under the first line. The ledger keeps working.
 - `Doctor: error`: something is broken, for example the local store cannot be opened. Fix it before relying on what is recorded.
 
@@ -51,6 +51,34 @@ A count under `unexplained` is a miss nothing the ledger holds explains: the che
 **Nothing is recorded in a repository.** Run `lothal-ledger enable` in it; nothing is recorded until you do. `lothal-ledger status` then says `This repository (…): local` (or its other mode) instead of `not captured`.
 
 **Nothing is recorded from Codex.** Trust the hooks in Codex (see [Enable and modes](enable-and-modes.md#enable)); `doctor`'s `Codex` line names what is missing.
+
+### An agent is newer than the ledger was tested with
+
+The sessions of most agents report the agent's version, and the ledger knows, for each agent, the newest version it has a recorded session from. When this store's recent sessions of an agent report a newer version, `doctor` prints a tip under its first line:
+
+```text
+  tip: Claude Code 2.2.0 is newer than this ledger was tested with; recording looks complete
+```
+
+A tip is not a warning: `Doctor: ok` stays `ok`, and most agent updates change nothing the ledger reads. The section `Agent versions in this store's sessions` at the end of `doctor`'s output lists each agent with its version beside the newest tested. An agent whose sessions report no version (omp and pi) is listed as `version not reported`, and a version the ledger cannot order against the newest tested (a dated Cursor CLI build beside a numbered release) as `not comparable`; neither gives a tip. A version older than the oldest supported is the one `enable` refuses (`unsupported_version`).
+
+### An agent's hooks are switched off
+
+An agent's own settings can turn its hooks off, and with them everything the ledger records from it. `doctor` reads these settings on every run and, for each one that is off, prints `agents.<slug>: hooks_off` under its first line and `hooks off:` under the agent's line, naming the setting, the file that holds it, its default, and that nothing is recorded for that agent until it is changed back. `enable` warns with the same sentence. Neither ever changes the setting: you may have turned it off on purpose. A setting in a file an administrator owns (a managed or system file) is named as one; ask whoever manages the machine.
+
+Where an agent reads the setting in several files, the one with the highest precedence that sets it decides, as the agent itself reads it:
+
+| Agent | Setting | Off at | Files, highest precedence first |
+|---|---|---|---|
+| Claude Code | `disableAllHooks` | `true` | managed `managed-settings.json`; `.claude/settings.local.json`; `.claude/settings.json`; `~/.claude/settings.json` |
+| Claude Code | `allowManagedHooksOnly` | `true` | managed `managed-settings.json` |
+| Codex | `features.hooks`; its old name `features.codex_hooks` only where no file sets `features.hooks` | `false` | `.codex/config.toml`; `~/.codex/config.toml` |
+| Gemini CLI | `hooksConfig.enabled` | `false` | system `settings.json`; `.gemini/settings.json`; `~/.gemini/settings.json`; system `system-defaults.json` |
+| Droid | `hooksDisabled` (inside `hooks` of a settings file, at the top of a `hooks.json`) | `true` | `.factory/settings.local.json`, `hooks.json`, `settings.json`; then the same in `~/.factory/` |
+| Antigravity | `enabled` of the `lothal-ledger` hook entry | `false` | `.agents/hooks.json` and `~/.gemini/config/hooks.json`, each on its own |
+| Copilot CLI | `disableAllHooks` | `true` | `.github/copilot/settings.local.json`; `.github/copilot/settings.json`; and, for its own hooks, `.github/hooks/lothal-ledger.json` |
+
+Claude Code's managed `managed-settings.d/` files, MDM profiles and server-managed settings, and Droid's organization settings, are not read. For omp, pi, OpenCode, Amp, Cursor and Windsurf no such setting is known.
 
 **An agent shows `not_found` or is not listed by `enable`.** Its program was not on your `PATH` when you ran `enable`. Install it, then run `lothal-ledger enable --agent <slug>` again (`claude-code`, `codex`, `omp`). The repository keeps its mode and its ignore rules.
 

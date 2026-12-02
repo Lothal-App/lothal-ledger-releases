@@ -35,6 +35,8 @@ ai claude-code claude-opus-5-5  … 5)     return [base * 2**n for n in range(RE
 
 There is no state for a person. Right after a commit, the ledger may still be working out which lines it holds: `blame` then says `commit … is being remapped; waiting up to 2.0 s` and answers once it knows, within 2 seconds, or marks the lines `pending`. `--wait-ms <n>` sets that wait (0 to 5,000 milliseconds): an editor asks with a short one and asks again later.
 
+An unobserved `git apply` or `cherry-pick -n` followed by a plain commit can leave an agent's copied lines `unattributed`: equal patches do not record who carried them. A matching patch is named `unrecorded_source` under `lothal-ledger doctor`'s skipped rewrites. A normal recorded cherry-pick, rebase or merge keeps the original writer.
+
 ## Why a line exists: `why`
 
 `lothal-ledger why <file>:<line>` gives the line's state, the commit, every write behind the line, newest first, and the session, call and turn that wrote it, with your prompt:

@@ -109,8 +109,6 @@ This repository (~/src/your-project): local, content none; content kept out by i
 rm .lothal-ledger/ignore
 ```
 
-A repository enabled `--content none` by an older release may still hold `"content": "none"` in `.git/lothal/settings.json`. That key keeps its content out as `**` does (excluded items name the rule `repo_state:settings.json:content`): `status` says `content none`, names `settings.json` among the files in force and says the step, `lothal-ledger enable` run there, which writes `**` to `.git/lothal/ignore` and removes the key.
-
 `status` lists every repository you enabled with its mode:
 
 ```console
