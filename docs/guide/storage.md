@@ -106,7 +106,9 @@ Raising `storage.cap` does not help then: free space on the disk until more than
 
 ## A store of another build
 
-No build migrates the store you have. When the store on this machine is in another build's schema, after an upgrade or a downgrade, the first command or agent hook moves it, unchanged, into `~/.local/state/lothal-ledger/set-aside/<schema>-<time>/` and starts a fresh store, which records from then on; your settings, your repositories' modes and your agents' hooks are files outside the store and stay as they were. Nothing reads a set-aside store: no answer comes from it, nothing is uploaded from it or removed from it to make room, and it does not count toward the cap. So right after such an upgrade `sessions` can be empty, and what was waiting to upload in the old store is never sent. `status` and `doctor` print one line naming it:
+No build migrates the store you have. When the store on this machine is in another build's schema, after an upgrade or a downgrade, the first agent hook or command that opens it for writing (including `lothal-ledger doctor`) moves it, unchanged, into `~/.local/state/lothal-ledger/set-aside/<schema>-<time>/` and starts a fresh store, which records from then on; your settings, your repositories' modes and your agents' hooks are files outside the store and stay as they were. `status` never creates or changes the store: if it is your first command, it says that the store was written by another version, that the next agent hook or `lothal-ledger doctor` sets it aside unchanged and starts a fresh store, and that nothing is lost.
+
+Nothing reads a set-aside store: no answer comes from it, nothing is uploaded from it or removed from it to make room, and it does not count toward the cap. So right after such an upgrade `sessions` can be empty, and what was waiting to upload in the old store is never sent. Once it is set aside, `status` and `doctor` print one line naming it:
 
 ```text
 Set-aside store: the store of another build (schema v…; this build uses v…) is in … (…); nothing reads it, and deleting it is safe

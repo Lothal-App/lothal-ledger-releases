@@ -23,7 +23,7 @@ Nothing is recorded in a repository you did not enable, nor outside a repository
 
 An incognito session records nothing from the moment you choose it ([Keep a session out: incognito](enable-and-modes.md#keep-a-session-out-incognito)). `lothal-ledger delete-session` removes a session from this machine's store entirely ([Delete a session](enable-and-modes.md#delete-a-session)); it leaves a store of another build, set aside ([A store of another build](storage.md#a-store-of-another-build)), as it is, so what was recorded there stays until you delete `set-aside/`. What a `sync` repository already uploaded of a deleted session stays on the team platform for now, and `status` says `team delete: pending (Phase 7)`.
 
-A person's save during a long agent shell call (a script or build) can read `ai`, attributed to that agent. This is an accepted attribution limitation.
+A change an agent's shell command makes is credited to the agent only when the command's own text says which files it writes: `echo … > notes.md`, `sed -i … app.py`, `cp`, `mv`, `rm`, or a formatter given the file (`ruff format app.py`, read as `tool`). A script, a build, a code generator, a test run, a package manager or any other program does not say what it writes, so what it changes reads `unattributed` in `blame` and `why`, as does anything you save in your editor while such a command runs. This is a known limitation: the agent loses credit for what such a command writes, so that your saves are not credited to it. A save to a file the command names, made while it runs, can still read as the agent's.
 
 ## What leaves this machine
 

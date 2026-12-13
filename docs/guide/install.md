@@ -75,9 +75,18 @@ lothal-ledger-update
 
 The updater asks the public repository for the latest release and installs it over the old one, in the same place. Your settings, your agents' hooks and your repositories' modes are kept; the hooks run the new version from their next call. After an upgrade, if `lothal-ledger doctor` shows hooks or tool entries as `outdated` or `absent`, run `lothal-ledger enable` again in each repository you work in. That re-run repairs the integrations and keeps each repository's mode (`local` or `sync`); only `--local` or `--sync` changes it.
 
+**Before an upgrade that sets the store aside, such as the upgrade to 0.5.7, stop the old version first.** A program of the old version that is still running after the upgrade can set the new store aside in its turn, and what you recorded since the upgrade then goes into a second set-aside folder that nothing reads. So stop them first:
+
+1. Close every agent session (Claude Code, Codex, omp, pi): an open Claude Code, Codex or omp session keeps the old version's tool server running.
+2. If you run the tester kit's watcher (`eval/run watch start`), stop it with Ctrl-C.
+3. Run `lothal-ledger status` until it says `Flusher: idle`. The background flusher exits by itself about a minute after its last work.
+4. Upgrade with `lothal-ledger-update`, or with the install line above.
+5. Run `lothal-ledger doctor` once: it sets the old store aside and starts the new one.
+6. Start your agent sessions again.
+
 **Restart every open agent session after upgrading**, including after `lothal-ledger-update`. Hooks use the new binary on their next call, but an open session keeps the ledger's tool server it started with. That server stops when its program is replaced, and a ledger tool call that reaches it then answers `MCP server retired after an upgrade; reconnect the MCP server or restart the agent session`; reconnecting the server (in omp, `/mcp reload`) also works. Repairing the registration with `enable` alone does not replace a server that is already running.
 
-**A store of another build.** What is recorded carries over only when the new build uses the same store. A store of another build is set aside, unchanged and never migrated, and a fresh store records from then on, so right after such an upgrade `sessions` can be empty ([A store of another build](storage.md#a-store-of-another-build)).
+**A store of another build.** What is recorded carries over only when the new build uses the same store. A store of another build is set aside, unchanged and never migrated, and a fresh store records from then on, so right after such an upgrade `sessions` can be empty ([A store of another build](storage.md#a-store-of-another-build)). Upgrading to 0.5.7 is such an upgrade: the next agent hook or a command that opens the store for writing, such as `lothal-ledger doctor`, sets the store you had aside and starts a fresh one. If you run `status` first, it leaves the store unchanged and explains that pending step; nothing is lost. The fresh store also records the call that carried each line (a rename, a moved block, an agent's own amend, rebase or revert). The notes of each release that sets the store aside say so.
 
 ## Where things live
 

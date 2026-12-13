@@ -33,6 +33,8 @@ Two things are not right and worth a report ([Feedback](feedback.md)), with `doc
 
 ## Coverage
 
+Coverage is of what hooks and transcripts recorded, not proof that every tool call was captured. A tool call for which neither hook arrived is outside this coverage: it is not named as a per-call miss, even if it appears in the transcript. The scope line says so, including with `--session`. The check does not compare the tool calls in a transcript with the hooks it received, so `complete: true` does not mean that no hook was lost.
+
 `doctor --verify` also checks the other direction: what the agents' transcripts hold that the ledger did not record. A plain `doctor` prints `Coverage: not run (…)`. The check covers the sessions the store saw and the transcripts on disk of Claude Code, Codex, omp, pi, Droid and Copilot CLI (its `checks …` line says so); another agent's transcript that no hook, `import` or `backfill` named is not checked, and its `not swept` line names those agents. It reads the most recent 200,000 indexed records, frames at most 64 MiB of the agents' files and lists at most 50,000 files per agent within 30 seconds; `doctor --all` reads everything. Its lines:
 
 - `holes`: lines of an agent's file before the point the ledger read to that it never recorded, by reason. `skipped:structural`, `skipped:opted_out`, `skipped:capture_off`, `skipped:copied_history`: left out on purpose (a line the reader skips by rule, an incognito session or a repository that was off, a fork's copied history). `blank`, `oversized`, `parse_error`: lines that are no record the reader can keep. `not_yet_read`: a record the ledger reads on a later pass. `before_enable`: written before you enabled the repository. `skipped:admission_denied`: no capture decision admitted it when read. Nothing to do for any of them, except that `before_enable` and `admission_denied` lines can be recorded with the `backfill` line it prints.
@@ -50,7 +52,7 @@ A count under `unexplained` is a miss nothing the ledger holds explains: the che
 
 **Nothing is recorded in a repository.** Run `lothal-ledger enable` in it; nothing is recorded until you do. `lothal-ledger status` then says `This repository (…): local` (or its other mode) instead of `not captured`.
 
-**Nothing is recorded from Codex.** Trust the hooks in Codex (see [Enable and modes](enable-and-modes.md#enable)); `doctor`'s `Codex` line names what is missing.
+**Nothing is recorded from Codex.** Trust the hooks in Codex (see [Enable and modes](enable-and-modes.md#enable)); `doctor`'s `Codex` line names what is missing. Where no `codex` is on your `PATH` that line reads `not_installed` and asks nothing.
 
 ### An agent is newer than the ledger was tested with
 
@@ -62,9 +64,21 @@ The sessions of most agents report the agent's version, and the ledger knows, fo
 
 A tip is not a warning: `Doctor: ok` stays `ok`, and most agent updates change nothing the ledger reads. The section `Agent versions in this store's sessions` at the end of `doctor`'s output lists each agent with its version beside the newest tested. An agent whose sessions report no version (omp and pi) is listed as `version not reported`, and a version the ledger cannot order against the newest tested (a dated Cursor CLI build beside a numbered release) as `not comparable`; neither gives a tip. A version older than the oldest supported is the one `enable` refuses (`unsupported_version`).
 
+**A newer version writes names the ledger does not know.** When a newer version's transcripts hold record types or record members (`<record type>.<member>`) the ledger has no place for, the tip becomes a warning, `Doctor: warning`, and the section counts them (never a value):
+
+```text
+Agent versions in this store's sessions: warning
+  Claude Code: 2.2.0, newer than the newest tested 2.1.337
+  Claude Code 2.2.0: 1 record type and 2 record members it does not know
+  warning: Claude Code 2.2.0 writes 1 record type and 2 record members this ledger does not know; this ledger was tested with Claude Code up to 2.1.337
+    nothing is lost: each record is kept as it came, and `lothal-ledger doctor --json` lists these names under `checks.agent_versions.unknown`; a lothal-ledger release tested with Claude Code 2.2.0 or later knows them
+```
+
+Nothing needs doing, and the newest ledger is no exception: every record of those sessions is kept as the agent wrote it, and each unknown name is counted per agent version, by name only (`doctor --json`, `checks.agent_versions.unknown`, lists the names and their counts). A ledger release tested with that version leaves out the names it knows, a member its map lists or a record type it keeps raw-only, from the counts this store already holds, and the warning goes with them. A record type that release reads into events of its own is still listed from those counts, and then warns as a likely recording problem of a tested version.
+
 ### An agent's hooks are switched off
 
-An agent's own settings can turn its hooks off, and with them everything the ledger records from it. `doctor` reads these settings on every run and, for each one that is off, prints `agents.<slug>: hooks_off` under its first line and `hooks off:` under the agent's line, naming the setting, the file that holds it, its default, and that nothing is recorded for that agent until it is changed back. `enable` warns with the same sentence. Neither ever changes the setting: you may have turned it off on purpose. A setting in a file an administrator owns (a managed or system file) is named as one; ask whoever manages the machine.
+An agent's own settings can turn its hooks off, and with them everything the ledger records from it. `doctor` reads these settings on every run and, for each one that is off, prints `agents.<slug>: hooks_off` under its first line (not for an agent that is `not_installed`) and `hooks off:` under the agent's line, naming the setting, the file that holds it, its default, and that nothing is recorded for that agent until it is changed back. `enable` warns with the same sentence. Neither ever changes the setting: you may have turned it off on purpose. A setting in a file an administrator owns (a managed or system file) is named as one; ask whoever manages the machine.
 
 Where an agent reads the setting in several files, the one with the highest precedence that sets it decides, as the agent itself reads it:
 
@@ -80,7 +94,9 @@ Where an agent reads the setting in several files, the one with the highest prec
 
 Claude Code's managed `managed-settings.d/` files, MDM profiles and server-managed settings, and Droid's organization settings, are not read. For omp, pi, OpenCode, Amp, Cursor and Windsurf no such setting is known.
 
-**An agent shows `not_found` or is not listed by `enable`.** Its program was not on your `PATH` when you ran `enable`. Install it, then run `lothal-ledger enable --agent <slug>` again (`claude-code`, `codex`, `omp`). The repository keeps its mode and its ignore rules.
+**An agent shows `not_found` or is not listed by `enable`.** Its program was not on your `PATH` when you ran `enable`. Install it, then run `lothal-ledger enable --agent <slug>` again (`claude-code`, `codex`, `omp`). The repository keeps its mode and its ignore rules. `doctor` reminds you: an agent on your `PATH` with no hooks of the ledger reads `not_enabled`, and a `tip:` line under `Doctor: ok` names that command.
+
+**`doctor` lists an agent you do not use as `not_installed`.** Its configuration is in your home directory, often hooks a past `enable` added, and its program is not on your `PATH`. Nothing is wrong and `doctor` stays `ok`: its version and, for Codex, its hook trust are checked only once it is installed. The hooks stay where they are, so when you install the agent its next session is recorded with nothing to run.
 
 **The agent cannot use the ledger's tools.** `doctor`'s `MCP` rows show `absent` or `outdated` for it: run `lothal-ledger enable` in the repository, then start a new agent session. This repairs the integrations without changing the repository's mode or its ignore rules.
 
@@ -98,7 +114,11 @@ Claude Code's managed `managed-settings.d/` files, MDM profiles and server-manag
 
 **A git hook is `skipped`.** Another hook or a hook manager (husky, lefthook, pre-commit, `core.hooksPath`) holds that slot. Nothing of yours is changed. Commits are still linked, when the next agent hook or `lothal-ledger` command runs, as long as git's own records prove which commit each was made on.
 
+**A line an agent's shell command wrote reads `unattributed`.** A shell command is credited only with the files its own text names: an output redirection (`> notes.md`, `>> notes.md`), an in-place edit (`sed -i … app.py`), a file operation (`cp`, `mv`, `rm`, `touch`), or a formatter given the file by name (`ruff format app.py`, `black -q -- app.py`). A script, a build, a code generator, a test run, a package manager or any other program does not say what it writes, and neither does a call with no command text (an omp `eval` cell, input written to a running process), so what such a call changes reads `unattributed`, as does anything you save while it runs: the ledger cannot tell the two apart, and so credits neither to the agent. `blame` and `why` show such a line as `unattributed` without naming the command. A formatter run with no file (`cargo fmt`, `ruff format`) or over a directory or a pattern (`ruff format .`, `prettier --write src`, `black 'src/*.py'`), or given its file through a variable (`ruff format "$PWD/app.py"`), does not say which files it writes either, so nothing it changes reads `tool:<name>`, and what you save under that directory while the command runs (during `ruff format . && pytest`, say) stays `unattributed`: an agent's line it only re-spaces still reads `ai`, one that keeps some of the agent's text (`x = 'a'` becoming `x = "a"`) reads `ai, changed since`, and one it rewrites whole reads `unattributed`. A formatter that runs in one command with anything else that writes (`ruff format app.py && pytest`, `sed -i … app.py && ruff format app.py`) is credited with nothing either, whatever it is given: the command is the agent's, and a formatter's change is never the agent's, so your lines it restyles stay `unattributed` and the agent's read as above. A file the agent's own part of that command also edits (`sed -i` then `ruff format` of the same file) is then credited to no one, the agent's edit included, unless the command carries the exact text it writes (`printf … > app.py`) or only appends to it (`>> app.py`). To keep the credit, ask the agent to write files with its edit tool or with a command that names them, and to run a formatter in a command of its own.
+
 **A line reads `unknown`.** This machine has no record of the commit that line came from: it was made on another machine, before you enabled the repository, or in a way git's records cannot tie to its sessions. `unknown` never means a person wrote it, and it is never shown as `unattributed`. Signed in, `why` asks the team platform for such lines.
+
+**After pulling a merge made on the host.** If the reflog proves a pull brought the line's commit here and this machine has no recorded session or carry for it, `why` names `pull_without_carry`; the line stays `unknown`. A merge button on the host is a usual explanation, not something the recorded pull proves: a teammate's ordinary commit can arrive the same way. For a host squash or rebase merge, run `lothal-ledger ci merged` in a GitHub Actions checkout on the merged `pull_request` event, with a team credential (`LOTHAL_LEDGER_TOKEN`) and the source commits' attribution already uploaded to the team ledger. It carries that record onto the merge; it cannot recover an ordinary commit with no recorded source. `doctor`'s coverage checks transcript records, not how many pulled lines or commits have this miss.
 
 **A line reads `pending`.** The commit's attribution is still being worked out in the background. Commands wait up to 2 seconds for it; run the command again a moment later.
 
