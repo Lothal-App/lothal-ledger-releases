@@ -37,6 +37,8 @@ The output is one JSON line per agent, one for git and one for the repository; t
 lothal-ledger enable --agent claude-code --agent codex
 ```
 
+An agent you name that will not record (not found on this machine, too old, its hooks switched off in its own settings, or Codex's hooks not trusted yet) is named on stderr, and `enable` still exits 0; a script that must know adds `--strict`, which makes that exit 3, and runs `lothal-ledger doctor --strict`, which exits 3 when an agent will not record in the current directory.
+
 The agent hooks are installed once for your user. In every further repository you want recorded, run `lothal-ledger enable` there too.
 
 **Codex: trust the hooks once.** Codex runs a hook only after you have reviewed it. Start `codex` in the repository and choose **Trust all and continue** when it lists the new hooks, or trust the `lothal-ledger` entries in its `/hooks` view. Until you do, Codex records nothing. (`lothal-ledger enable --agent codex --trust-codex-hooks` writes the trust for you, for scripted installs.)

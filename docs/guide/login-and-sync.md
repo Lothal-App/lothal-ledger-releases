@@ -14,7 +14,7 @@ $ lothal-ledger enable --sync --agent claude-code
 {"slug":"repository",…,"capture":"sync",…,"status":"enabled",…,"note":"captured, and uploaded to the team while logged in (`lothal-ledger login`); a login never uploads what was captured before",…}
 ```
 
-Work with your agent as usual. Claude Code and omp say once, at the start of a session, that it is being recorded and where it goes. Not signed in yet, a `sync` repository keeps everything on this machine:
+Work with your agent as usual. Claude Code, Codex, omp and pi say once, at the start of a session, that it is being recorded and where it goes ([Inside the agent](in-agent.md#what-the-agent-tells-you)). Not signed in yet, a `sync` repository keeps everything on this machine:
 
 ```console
 $ claude

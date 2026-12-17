@@ -64,7 +64,7 @@ At 80 % of the cap, `doctor` warns. As the store fills, the ledger makes room be
 1. **What the team platform already holds goes first.** Past 90 % of the cap, content of a `sync` repository that the team platform has acknowledged is removed from this machine, oldest first, down to 70 %. The copy of the agent's own record kept beside it goes the same way once the team platform has taken everything that reads it. Its record stays (which session, which lines, how large, what was left out); `why` then reads the prompt from the team platform, and when that cannot be reached it says the prompt was evicted and the team platform holds it. Nothing that exists only on this machine is ever removed to make room.
 2. **Then recording stops, whole.** When the footprint reaches the capture limit, the ledger records nothing new: no prompt, response, event or new attribution, not even an empty record of one. Each step of an agent's work is kept whole or not at all: a step that does not fit is not kept, rather than kept without its text. A commit you make while recording is stopped still links the lines the ledger had already seen an agent write: that link is written into the maintenance reserve, or, when even that is full, waits and is written once recording resumes.
 
-While recording is stopped, Claude Code and omp say so once in each session (omp shows it in its recording widget):
+While recording is stopped, Claude Code, Codex, omp and pi say so once in each session, at its next step ([Inside the agent](in-agent.md#what-the-agent-tells-you); omp shows it in its recording widget):
 
 ```text
 Lothal Ledger: not recording: budget: the store reached its capture allowance, so nothing new is recorded or attributed until there is room (raise storage.cap or delete sessions; lothal-ledger doctor)
@@ -90,7 +90,7 @@ Recording resumes on its own once 1 % of the cap is free below the capture limit
 
 ### When the disk is short
 
-When free space on the disk holding the store drops below `storage.reserve`, recording stops whatever the cap, and the stop says so instead. Claude Code and omp say:
+When free space on the disk holding the store drops below `storage.reserve`, recording stops whatever the cap, and the stop says so instead. Claude Code, Codex, omp and pi say:
 
 ```text
 Lothal Ledger: not recording: budget: free space on the store's filesystem is below storage.reserve, so nothing new is recorded or attributed until there is room (free disk space or lower storage.reserve; lothal-ledger doctor)

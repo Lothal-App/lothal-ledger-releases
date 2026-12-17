@@ -4,13 +4,15 @@
 
 ## What the agent tells you
 
-Claude Code and omp show you a line, once per session, when the session starts recording; it goes to you, never to the model. You saw it on the earlier pages:
+Claude Code, Codex, omp and pi show you a line, once per session, when the session starts recording; it goes to you, never to the model. You saw it on the earlier pages:
 
 ```text
 Lothal Ledger: recording this session in ~/src/your-project (sync, not signed in: kept on this machine)
 ```
 
 In omp, the recording line stays above the input editor, separate from MCP connection status. It is informational, not a warning, and is not saved in the session transcript. The capture warnings below still appear as warning notifications; when one comes together with the recording line (or the not-recording line below), that line still goes above the editor.
+
+In Codex, each line appears in the conversation as `↳ Hook · Lothal Ledger: …`, and is not saved in the session's rollout. Codex starts a session when you send its first prompt, so the recording line comes with your first prompt, not when Codex opens. `codex exec` shows no such line; pi shows them only where it has a screen (not a `--mode json` or print run).
 
 It names the repository, its mode as `status` prints it (`local, content none` or `sync, content none` when an ignore rule excludes the whole repository, see [Keep content out](enable-and-modes.md#keep-content-out)), and for a `sync` repository where its content goes:
 
@@ -53,7 +55,7 @@ Lothal Ledger: capture lost (event write failed; run `lothal-ledger doctor`)
 
 The first says an item of the session (a long tool output, say) was over the item cap, so only its hash and size were kept ([Storage](storage.md)); the second that an event of the session could not be written at all. An item the ledger reads from the session's transcript later, rather than from the hook, is warned at the session's next step.
 
-A session that is not recorded from its start (a repository you did not enable, recording paused, a session started with `LOTHAL_LEDGER_DISABLE=1`) is told nothing. Codex has no way to show such a line: `lothal-ledger status` and `lothal-ledger doctor` are where to look.
+A session that is not recorded from its start (a repository you did not enable, recording paused, a session started with `LOTHAL_LEDGER_DISABLE=1`) is told nothing. Other agents show no such line: `lothal-ledger status` and `lothal-ledger doctor` are where to look.
 
 In omp, `/ledger-incognito` ([Keep a session out: incognito](enable-and-modes.md#keep-a-session-out-incognito)) answers in the recording line's place: `Lothal Ledger: incognito requested; recording is disabled for this session.` In a session that recorded something already, it asks first: `Lothal Ledger: this session is incognito now; nothing more is recorded. Keep or delete what it recorded before? Unanswered, it is kept.` Then it says `Lothal Ledger: incognito; what this session recorded before is kept, nothing more is recorded.` or `Lothal Ledger: incognito; what this session recorded is deleted from this machine.` While another program keeps the store open (the ledger's background process often does), the delete hides the session at once, but its old pages stay in the store's files until the command runs again: the line says `Lothal Ledger: incognito; what this session recorded is deleted and hidden on this machine; run` and names the `lothal-ledger delete-session` command, with the session's 32-character hash, that finishes erasing it. A delete that stopped earlier says `Lothal Ledger: incognito; deleting what this session recorded did not complete and nothing of it uploads; run` and the same command, in the line and as a warning.
 
