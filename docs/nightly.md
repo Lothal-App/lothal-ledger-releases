@@ -33,6 +33,8 @@ This starts recording in this repository and all its worktrees, has git call the
 
 `lothal-ledger-nightly status` says whether this repository is recorded and how each agent stands. `lothal-ledger-nightly doctor` also checks that what is recorded is not damaged, and says what to do about each thing it finds. An agent that you disconnected is none of these as long as another one is connected.
 
+A killed hook, a full disk or a bad disk can cost some rows of the record, and nothing brings them back. For a day `doctor` counts that as wrong, so that you can check the disk when it goes on. After that it says "Nothing is wrong." and tells of it in a note: how many rows of how many are lost, in which file, and between which two times they were written. A file of the record that cannot be read at all stays wrong. `doctor --json` has the same in `findings` and `notes`, and `doctor` ends with exit code 0 when `findings` is empty.
+
 ### Trust the hooks in Codex
 
 ```bash
@@ -53,21 +55,31 @@ Work and commit as usual, then ask about any line, committed or not:
 
 ```bash
 claude
-lothal-ledger-nightly why src/http.py:39
+lothal-ledger-nightly why src/http.py:11
 ```
 
 ```text
-written by    Claude Code in s_9f20081ccb437d turn 2, 2026-12-23 13:55
-asked         The payment service drops one request in a hundred. Try again before giving up, and
-              wait a bit longer each time.
-model         claude-haiku-4-5
-line              for wait in (0.1, 0.2, 0.4, None):
-thought       Three waits that double cover a short outage, and nobody waits longer than a second.
-call          Edit: src/http.py
-answered      A lost call is tried again up to three times now, after 0.1, 0.2 and 0.4 seconds.
-commit        21ad1eacc64a, Ann, 2026-12-23 13:55: Retry lost calls to the payment service
-whole turn    lothal-ledger-nightly trace s_9f20081ccb437d --turn 2
+written by    Claude Code in s_2e4afaac35bc33 turn 2, 2026-12-25 20:57
+asked         Do issue on GitHub as ~/notes/retries.md says, as short as it goes. Change
+              src/http.py only, commit nothing, and say in one short sentence what you did.
+had read     , its writer is not known
+              ~/notes/retries.md, 19 lines by omp in s_d292d3ec15deae turn 1
+model         claude-haiku-5-5
+line          WAITS = (1, 2, 4)  # seconds before retry 1, 2, 3; retries = len(WAITS)
+thought       Now I'm implementing the retry logic in src/http.py, which lives at
+              src/shop/src/http.py since the working directory is src/shop. I'm planning to retry on
+              connection failures and timeouts, including socket timeouts, and on some HTTP errors.
+              Now I'm weighing which failures to retry: connection errors, timeouts, and 5xx …
+call          Write: src/http.py
+answered      I added retries with 1, 2 and 4 second backoff, one idempotency key per payment, and
+              no retries for refusals or 4xx, all in `src/shop/src/http.py`, with nothing committed.
+              I checked only that the file parses; I did not run it or post anything on issue.
+commit        f476ce2b219d, Ann, 2026-12-25 20:58: Retry lost calls to the payment service
+earlier turns 1 of this session: lothal-ledger-nightly trace s_2e4afaac35bc33
+whole turn    lothal-ledger-nightly trace s_2e4afaac35bc33 --turn 2
 ```
+
+`had read` names the tickets, plans and pages that the session had read before it wrote the line, and who had written how many of their lines, as far as the ledger saw that. It does not say that the line was written because of them: the record only shows what came first. Three are named, and `--json` has all.
 
 For a subagent's line, `told` is the task that the subagent was started with, and `asked` below it what you asked. When the agent formatted its own text in the same turn, or copied it to where the line is, the row below `written by` names that program. `call` has the agent's own words for what the call was for, where it gave any.
 
@@ -103,7 +115,7 @@ For this `enable` and `connect` enter an MCP server called `lothal-ledger-nightl
 When a variable of the agent's leads it to another folder (`CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `PI_CODING_AGENT_DIR`), run `connect` and `disconnect` with it too. A profile of omp has a folder of its own as well: for `omp --profile work` it is `PI_CODING_AGENT_DIR=~/.omp/profiles/work/agent`. All else in these files stays as it is, your comments and the server of 0.5.8 among it: an agent can have both.
 
 - **What an agent reads goes to the provider of its model.** With `nightly_trace` that can be, part by part, a whole conversation that you had with another provider's agent.
-- An agent reaches the repository that it was started in, and another one only when it names a file or a folder there, or a session by its whole name.
+- An agent reaches the repository that it was started in, and another one only when it names a file or a folder there, or a session by its whole name. Of a page that a session of another repository wrote it learns only that.
 - `nightly_why` and `nightly_blame` tell no agent the lines of a file that git ignores, or that you keep out. `nightly_trace` tells a session as it was recorded, also what a call printed there of a file that git ignores.
 - `status` and `doctor` say for each agent whether the server is there, and `doctor` says what to do when it is not. One that you switched off in the agent stays off, and they say so. In Claude Code `/mcp` switches it for one repository.
 - **Hooks without the server:** `lothal-ledger-nightly connect --no-mcp`, or `enable --no-mcp`. This also takes out an entry that is there, and none comes back until you say `disconnect` and then `connect`.
@@ -212,13 +224,16 @@ lothal-ledger-nightly connect
 
 `lothal-ledger-nightly update` changes nothing: it tells you these two commands.
 
-To go back to an older one, name it:
+To go back to an older one, name it. Then start your agents anew here too:
 
 ```bash
-lothal-ledger-nightly-update --version 0.6.0-nightly.3
+lothal-ledger-nightly-update --version 0.6.0-nightly.4
+lothal-ledger-nightly connect
 ```
 
+- Without `connect`, omp and pi keep the newer version's plugins. An older version does not understand all that these send, and what it does not understand is not recorded.
 - An older version goes on recording, but it gives no answer about what a newer one wrote in a format of its own: it names the version that does.
+- 0.6.0-nightly.4 and older ones leave something behind when you delete the session of a subagent with them: the names of the pages that it wrote, without their text. A newer version takes that out when `why` next looks who wrote a page.
 - Do not go back to 0.6.0-nightly.2 or an older one once you deleted a session with a newer version. They say of the deleted session's lines that an agent without a name wrote them, and give a few lines to another session. Nothing in the record is lost by that: a newer version tells it right again.
 - 0.6.0-nightly.2 and older ones have no server that agents ask, and an agent would try to start it each time. Say `lothal-ledger-nightly connect --no-mcp` before you go back to one of them. When you come forward again, say `disconnect` and then `connect`.
 
