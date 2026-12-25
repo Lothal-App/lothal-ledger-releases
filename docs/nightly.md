@@ -60,9 +60,9 @@ lothal-ledger-nightly why src/http.py:11
 
 ```text
 written by    Claude Code in s_2e4afaac35bc33 turn 2, 2026-12-25 20:57
-asked         Do issue on GitHub as ~/notes/retries.md says, as short as it goes. Change
+asked         Do issue #212 on GitHub as ~/notes/retries.md says, as short as it goes. Change
               src/http.py only, commit nothing, and say in one short sentence what you did.
-had read     , its writer is not known
+had read      #212, its writer is not known
               ~/notes/retries.md, 19 lines by omp in s_d292d3ec15deae turn 1
 model         claude-haiku-5-5
 line          WAITS = (1, 2, 4)  # seconds before retry 1, 2, 3; retries = len(WAITS)
@@ -73,7 +73,7 @@ thought       Now I'm implementing the retry logic in src/http.py, which lives a
 call          Write: src/http.py
 answered      I added retries with 1, 2 and 4 second backoff, one idempotency key per payment, and
               no retries for refusals or 4xx, all in `src/shop/src/http.py`, with nothing committed.
-              I checked only that the file parses; I did not run it or post anything on issue.
+              I checked only that the file parses; I did not run it or post anything on issue #212.
 commit        f476ce2b219d, Ann, 2026-12-25 20:58: Retry lost calls to the payment service
 earlier turns 1 of this session: lothal-ledger-nightly trace s_2e4afaac35bc33
 whole turn    lothal-ledger-nightly trace s_2e4afaac35bc33 --turn 2
