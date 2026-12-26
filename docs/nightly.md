@@ -81,6 +81,8 @@ whole turn    lothal-ledger-nightly trace s_2e4afaac35bc33 --turn 2
 
 `had read` names the tickets, plans and pages that the session had read before it wrote the line, and who had written how many of their lines, as far as the ledger saw that. It does not say that the line was written because of them: the record only shows what came first. Three are named, and `--json` has all.
 
+`thought` is what the agent thought last before it wrote the line. Of a long thought it shows four rows, from the part that has the most names of the line, or from the beginning where none has one. `…` stands where something is left out, and `--json` has all of it.
+
 For a subagent's line, `told` is the task that the subagent was started with, and `asked` below it what you asked. When the agent formatted its own text in the same turn, or copied it to where the line is, the row below `written by` names that program. `call` has the agent's own words for what the call was for, where it gave any.
 
 | To see | Ask |
@@ -93,7 +95,7 @@ For a subagent's line, `told` is the task that the subagent was started with, an
 
 `why`, `sessions` and `blame` name the session to put for `SESSION`; its first letters are enough. `trace` also takes a turn as `blame` names it, `SESSION/TURN`. Of what the model was given beside the prompt, `trace` says the names and sizes; `--json` has the texts. With `--json` every command answers in JSON.
 
-A line that nobody is known to have written says why.
+A line that nobody is known to have written says why, and below its commit stands how the message of that begins: the committer's words, not the writer's. Where a call wrote the same in another file, or on a branch that a server squashed, `why` and `blame` name that call, its session and its turn as `a likeness`: it is not known to have written this line.
 
 ## Ask an agent
 
@@ -227,7 +229,7 @@ lothal-ledger-nightly connect
 To go back to an older one, name it. Then start your agents anew here too:
 
 ```bash
-lothal-ledger-nightly-update --version 0.6.0-nightly.4
+lothal-ledger-nightly-update --version 0.6.0-nightly.5
 lothal-ledger-nightly connect
 ```
 
